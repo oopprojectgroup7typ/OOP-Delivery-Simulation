@@ -1,0 +1,15 @@
+/.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+/2627_TTNT_Final project.pdf
+/Bang_phan_cong_De_tai_4_T_Y_P.docx
+~$*
+.env
+/0[0-9]_*.pdf
+/docs/Y.md
