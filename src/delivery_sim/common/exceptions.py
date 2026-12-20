@@ -1,19 +1,20 @@
 """Cây ngoại lệ dùng chung cho toàn bộ"""
 
+
 class DeliverySimError(Exception):
     """Lớp ngoại lệ gốc cho mọi lỗi nghiệp vụ trong hệ thống mô phỏng."""
 
 
-class MapError(DeliverySimError): #Thư
-    """Base class cho bản đồ và lỗi data."""
+class MapError(DeliverySimError):
+    """Lớp cơ sở cho các lỗi bản đồ và dữ liệu bản đồ."""
 
 
-class InvalidLocationError(MapError): #Thư
+class InvalidLocationError(MapError):
     """Địa điểm không hợp lệ hoặc không tồn tại."""
 
 
 class DuplicateIdError(MapError):
-    """ID được dùng nhiều hơn 1 lần (trùng lặp)."""
+    """Mã định danh bị trùng."""
 
 
 class InvalidEdgeError(MapError):
@@ -24,12 +25,13 @@ class NoPathError(MapError):
     """Không có đường đi giữa 2 địa điểm."""
 
 
+class OrderError(DeliverySimError):
+    """Dữ liệu đơn, trạng thái hoặc thời điểm giao hàng không hợp lệ."""
 
 
-# Nhánh lỗi mô phỏng (P)
+class DispatchError(DeliverySimError):
+    """Thông số xe, tải trọng hoặc yêu cầu phân công không hợp lệ."""
+
+
 class SimulationError(DeliverySimError):
     """Ngoại lệ cho các lỗi phát sinh trong quá trình mô phỏng."""
-
-
-
-    
