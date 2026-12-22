@@ -21,7 +21,7 @@ class Order:
         order_id: str,
         weight: float,
         delivery_location: Location,
-        time_window: tuple[float, float],
+        delivery_time_range: tuple[float, float] | list[float],
         pickup_location: Location | None = None,
     ) -> None:
         """Tạo đơn mới ở trạng thái chờ phân công."""
@@ -33,16 +33,22 @@ class Order:
         if not isfinite(weight) or weight <= 0:
             raise OrderError("Khối lượng phải là số hữu hạn lớn hơn 0")
 
-        if not isinstance(time_window, (tuple, list)) or len(time_window) != 2:
+        if not isinstance(delivery_time_range, (tuple, list)):
+            raise OrderError("Khung giờ giao phải là tuple hoặc list")
+
+        if len(delivery_time_range) != 2:
             raise OrderError("Cần đủ hai mốc thời gian")
 
-        start, end = time_window
-        if not isfinite(start) or not isfinite(end) or not 0 <= start <= end:
+        earliest, latest = delivery_time_range
+        if not isfinite(earliest) or not isfinite(latest):
+            raise OrderError("Khung giờ giao không hợp lệ")
+
+        if earliest < 0 or earliest > latest:
             raise OrderError("Khung giờ giao không hợp lệ")
 
         self._order_id = order_id
         self._weight = weight
-        self._time_window = (start, end)
+        self._delivery_time_range = (earliest, latest)
         self._pickup = pickup_location
         self._delivery = delivery_location
         self._status = Order.PENDING
@@ -59,12 +65,15 @@ class Order:
 
         order_id = data["order_id"]
         weight = data["weight"]
-        window = data["time_window"]
+        delivery_time_range = data["time_window"]
 
         if not isinstance(order_id, str) or not isinstance(weight, (int, float)):
             raise OrderError("ID đơn hoặc khối lượng không hợp lệ")
 
-        if not isinstance(window, (list, tuple)) or len(window) != 2:
+        if not isinstance(delivery_time_range, (tuple, list)):
+            raise OrderError("Khung giờ giao phải là tuple hoặc list")
+
+        if len(delivery_time_range) != 2:
             raise OrderError("Cần đủ hai mốc thời gian")
 
         delivery_id = data["delivery_id"]
@@ -95,7 +104,8 @@ class Order:
                 locations.get_location(pickup_id) if pickup_id is not None else None
             )
 
-        return cls(order_id, weight, delivery, (window[0], window[1]), origin)
+        earliest, latest = delivery_time_range
+        return cls(order_id, weight, delivery, (earliest, latest), origin)
 
     @property
     def order_id(self) -> str:
@@ -128,9 +138,9 @@ class Order:
         return self._delivery
 
     @property
-    def time_window(self) -> tuple[float, float]:
+    def delivery_time_range(self) -> tuple[float, float]:
         """Trả về phút sớm nhất và muộn nhất được phép giao hàng."""
-        return self._time_window
+        return self._delivery_time_range
 
     def set_status(self, status: str, now: float) -> None:
         """Chuyển đơn sang trạng thái kế tiếp và ghi lại thời điểm."""
@@ -149,7 +159,7 @@ class Order:
         if now < self._updated_at:
             raise OrderError("Thời gian không thể lùi")
 
-        if status == Order.DELIVERED and now < self._time_window[0]:
+        if status == Order.DELIVERED and now < self._delivery_time_range[0]:
             raise OrderError("Phải chờ đến lúc mở khung giao")
 
         self._status = status
@@ -166,7 +176,7 @@ class Order:
         if not isfinite(check_at):
             raise OrderError("Thời gian phải là số hữu hạn")
 
-        return check_at > self._time_window[1]
+        return check_at > self._delivery_time_range[1]
 
     def __str__(self) -> str:
         """Hiển thị mã đơn, khối lượng và trạng thái."""

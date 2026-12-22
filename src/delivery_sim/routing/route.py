@@ -137,10 +137,10 @@ class Route:
         total_distance = 0.0
         stop_times: list[float] = []
 
-        current_load = 0.0
-        loading_at_depot = True
-        picked_up_ids: set[str] = set()  # Kể cả những đơn đã giao.
-        orders_on_board: dict[str, Order] = {}  # Chỉ các đơn còn trên xe.
+        current_load = 0.0  # Tổng khối lượng hàng đang trên xe.
+        loading_at_depot = True  # Xe còn được lấy hàng tại kho xuất phát không.
+        picked_up_ids: set[str] = set()  # Mã các đơn đã lấy, kể cả đơn đã giao.
+        orders_on_board: dict[str, Order] = {}  # Mã đơn và đơn hàng còn trên xe.
 
         for stop in stops:
             if not stop.is_valid(self.start):
@@ -188,7 +188,7 @@ class Route:
                 if orders_on_board.get(order_id) is not order:
                     return None
 
-                earliest, latest = order.time_window
+                earliest, latest = order.delivery_time_range
                 if current_time < earliest:
                     current_time = earliest
 
@@ -204,7 +204,7 @@ class Route:
         if not partial and orders_on_board:
             return None
 
-        # Lưu kết quả riêng để có thể thử nhiều tuyến từ cùng một điểm xuất phát.
+        # Lưu kết quả riêng để thử nhiều tuyến từ cùng một điểm xuất phát.
         result = Route(self._graph, self.vehicle, self.start, self.departure)
         result._stops = tuple(stops)
         result._times = tuple(stop_times)
