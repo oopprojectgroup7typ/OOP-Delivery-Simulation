@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import heapq
-from collections.abc import Iterator
 import math
+from collections.abc import Iterator
 
 from delivery_sim.common.exceptions import (
     DuplicateIdError,
@@ -22,76 +22,63 @@ class Graph:
         return len(self._locations)
 
     def __contains__(self, loc_id: str) -> bool:
-    
         """Kiểm tra theo ID hoặc theo đối tượng Location."""
         if isinstance(loc_id, Location):
             loc_id = loc_id.id
         return loc_id in self._locations
 
-
     def __iter__(self) -> Iterator[Location]:
         for loc_id in self._locations:
-
-        #Lấy location theo ID
+            # Lấy location theo ID
             location = self._locations[loc_id]
 
-            #trả về từng location
+            # trả về từng location
             yield location
 
-
-    
     def add_location(self, location: Location) -> None:
 
         loc_id = location.id
         if loc_id in self._locations:
             raise DuplicateIdError(loc_id)
-        
+
         self._locations[loc_id] = location
         self._adjacency[loc_id] = {}
-       
-
 
     def _validate_location(self, loc_id: str) -> None:
         if loc_id not in self._locations:
             raise InvalidLocationError(loc_id)
-  
-    
+
     def add_edge(self, a: str, b: str, distance: float | None = None) -> None:
-        #a, b là id của 2 địa điểm
+        # a, b là id của 2 địa điểm
         self._validate_location(a)
         self._validate_location(b)
 
-        #2 id giống nhau thì k nối được
-        if a == b: 
+        # 2 id giống nhau thì k nối được
+        if a == b:
             raise InvalidEdgeError("Same location, cannot add edge")
-        
+
         if distance is None:
             loc_a = self._locations[a]
             loc_b = self._locations[b]
 
             distance = loc_a.distance_to(loc_b)
 
-
         if not math.isfinite(distance) or distance <= 0:
             raise InvalidEdgeError("Distance must be positive")
 
-        #lưu cạnh vào ds
+        # lưu cạnh vào ds
         self._adjacency[a][b] = distance
         self._adjacency[b][a] = distance
-
 
     def get_location(self, loc_id: str) -> Location:
 
         self._validate_location(loc_id)
-    
+
         return self._locations[loc_id]
-    
 
     def get_neighbors(self, loc_id: str) -> dict[str, float]:
         self._validate_location(loc_id)
         return dict(self._adjacency[loc_id])
-          
-
 
     def get_distance(self, a: str, b: str) -> float:
         self._validate_location(a)
@@ -101,12 +88,10 @@ class Graph:
 
         return self._adjacency[a][b]
 
-
     def _dijkstra(self, a: str, b: str) -> tuple[float, list[str]]:
         dist: dict[str, float] = {a: 0.0}
         prev: dict[str, str] = {}
         heap: list[tuple[float, str]] = [(0.0, a)]
-
 
         self._validate_location(a)
         self._validate_location(b)
@@ -114,15 +99,13 @@ class Graph:
         if a == b:
             return 0.0, [a]
 
-
-
         while heap:
             current_dist, u = heapq.heappop(heap)
 
             if current_dist > dist[u]:
                 continue
 
-            #Tới đích: xây lại đường đi 
+            # Tới đích: xây lại đường đi
             if u == b:
                 path: list[str] = [b]
                 while path[-1] != a:
@@ -153,16 +136,12 @@ class Graph:
         self._validate_location(a)
         self._validate_location(b)
 
-
         if b not in self._adjacency[a]:
             raise InvalidEdgeError("No edge")
 
-        #xóa 2 chiều
+        # xóa 2 chiều
         del self._adjacency[a][b]
 
-        #Trường hợp xóa a -> c mà vẫn còn c -> a (ví dụ v)
+        # Trường hợp xóa a -> c mà vẫn còn c -> a (ví dụ v)
         if a != b:
             del self._adjacency[b][a]
-    
-
-        

@@ -46,8 +46,7 @@ class Location:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Location:
-        """Xây dựng địa điểm từ 1 dict có keys là id, name, x, y """
-        """Build a Location from a dict with keys id, name, x, y."""
+        """Xây dựng địa điểm từ 1 dict có keys là id, name, x, y"""
         try:
             return cls(
                 id=str(data["id"]),
