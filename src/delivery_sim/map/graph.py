@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import heapq
 from collections.abc import Iterator
+import math
 
 from delivery_sim.common.exceptions import (
     DuplicateIdError,
@@ -21,8 +22,11 @@ class Graph:
         return len(self._locations)
 
     def __contains__(self, loc_id: str) -> bool:
-        #Kiểm tra loc_id trong _locations
-        return (loc_id in self._locations)
+    
+        """Kiểm tra theo ID hoặc theo đối tượng Location."""
+        if isinstance(loc_id, Location):
+            loc_id = loc_id.id
+        return loc_id in self._locations
 
 
     def __iter__(self) -> Iterator[Location]:
@@ -44,13 +48,13 @@ class Graph:
         
         self._locations[loc_id] = location
         self._adjacency[loc_id] = {}
-        pass
+       
 
 
     def _validate_location(self, loc_id: str) -> None:
         if loc_id not in self._locations:
             raise InvalidLocationError(loc_id)
-        return None
+  
     
     def add_edge(self, a: str, b: str, distance: float | None = None) -> None:
         #a, b là id của 2 địa điểm
@@ -68,7 +72,7 @@ class Graph:
             distance = loc_a.distance_to(loc_b)
 
 
-        if distance <= 0:
+        if not math.isfinite(distance) or distance <= 0:
             raise InvalidEdgeError("Distance must be positive")
 
         #lưu cạnh vào ds
