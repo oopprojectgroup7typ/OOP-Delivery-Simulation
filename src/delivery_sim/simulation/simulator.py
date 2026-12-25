@@ -12,7 +12,11 @@ StepCallback = Callable[[float], None]
 
 class Simulator(ReprMixin):
     """Quản lý quá trình chạy mô phỏng giao hàng."""
-    def __init__(self, clock: SimulationClock, on_step: StepCallback | None = None) -> None:
+    def __init__(
+        self,
+        clock: SimulationClock,
+        on_step: StepCallback | None = None,
+    ) -> None:        
         self._clock = clock
         self._on_step = on_step
         self._initialized = False
