@@ -19,12 +19,12 @@ class Stop:
     location: Location
     action: str
 
-    def is_valid(self, start: Location) -> bool:
+    def is_valid(self, depot: Location) -> bool:
         """Kiểm tra điểm lấy hoặc giao có đúng với đơn hàng không."""
         if self.action == "pickup":
             pickup_location = self.order.pickup_location
             if pickup_location is None:
-                pickup_location = start
+                pickup_location = depot
 
             return self.location.id == pickup_location.id
 
@@ -32,10 +32,6 @@ class Stop:
             return self.location.id == self.order.delivery_location.id
 
         return False
-
-
-# Các điểm dừng theo thứ tự thực hiện.
-type Stops = tuple[Stop, ...]
 
 
 class Route:
@@ -47,17 +43,19 @@ class Route:
         vehicle: Vehicle,
         start: Location,
         departure: float = 0,
+        depot: Location | None = None,
     ) -> None:
-        """Tạo tuyến trống tại kho xuất phát."""
+        """Tạo tuyến trống tại điểm xuất phát."""
         if not isfinite(departure) or departure < 0:
             raise DispatchError("Giờ xuất phát phải là số hữu hạn không âm")
 
         self._graph = graph
         self._vehicle = vehicle
         self._start = start
+        self._depot = start if depot is None else depot
         self._departure = departure
 
-        self._stops: Stops = ()
+        self._stops: tuple[Stop, ...] = ()
         self._times: tuple[float, ...] = ()
         self._distance = 0.0
 
@@ -72,12 +70,17 @@ class Route:
         return self._start
 
     @property
+    def depot(self) -> Location:
+        """Trả về kho phục vụ của chuyến đi."""
+        return self._depot
+
+    @property
     def departure(self) -> float:
         """Trả về thời điểm xuất phát tính bằng phút."""
         return self._departure
 
     @property
-    def stops(self) -> Stops:
+    def stops(self) -> tuple[Stop, ...]:
         """Trả về các điểm dừng theo thứ tự thực hiện."""
         return self._stops
 
@@ -107,21 +110,23 @@ class Route:
         """Hiển thị mã xe, số điểm dừng và tổng quãng đường."""
         return f"{self.vehicle.vehicle_id}: {len(self)} điểm dừng, {self.distance:g} km"
 
-    def split(self, orders: tuple[Order, ...]) -> tuple["Route | None", list[Stops]]:
+    def split(
+        self, orders: tuple[Order, ...]
+    ) -> tuple["Route | None", list[tuple[Stop, ...]]]:
         """Trả về tuyến lấy hàng tại kho và các điểm còn lại của từng đơn."""
         depot_pickups: list[Stop] = []
-        remaining: list[Stops] = []
+        remaining: list[tuple[Stop, ...]] = []
 
         for order in orders:
             pickup_location = order.pickup_location
             if pickup_location is None:
-                pickup_location = self.start
+                pickup_location = self._depot
 
             pickup = Stop(order, pickup_location, "pickup")
             delivery = Stop(order, order.delivery_location, "delivery")
 
             if pickup_location.id == self.start.id:
-                # Đơn đã lấy tại kho chỉ còn một điểm giao.
+                # Đơn đã lấy tại điểm xuất phát chỉ còn một điểm giao.
                 depot_pickups.append(pickup)
                 remaining.append((delivery,))
             else:
@@ -130,51 +135,64 @@ class Route:
         initial_route = self.evaluate(tuple(depot_pickups), partial=True)
         return initial_route, remaining
 
-    def evaluate(self, stops: Stops, *, partial: bool = False) -> "Route | None":
+    def _travel_step(self, current: Location, target: Location) -> float | None:
+        """Tính quãng đường một chặng, trả về None nếu không có đường hợp lệ."""
+        if current.id == target.id:
+            return 0.0
+
+        try:
+            distance = self.vehicle.travel_distance(self._graph, current, target)
+        except NoPathError:
+            return None
+
+        if not isfinite(distance) or distance < 0:
+            return None
+
+        return distance
+
+    def evaluate(
+        self, stops: tuple[Stop, ...], *, partial: bool = False
+    ) -> "Route | None":
         """Thử đi theo thứ tự đã cho. Trả về None nếu tuyến không hợp lệ."""
-        current_id = self.start.id
+        current_location = self.start
         current_time = self.departure
         total_distance = 0.0
         stop_times: list[float] = []
 
         current_load = 0.0  # Tổng khối lượng hàng đang trên xe.
-        loading_at_depot = True  # Xe còn được lấy hàng tại kho xuất phát không.
+        visited_depot = self.start.id == self._depot.id
+        left_depot = False  # Xe đã rời kho hoặc bắt đầu giao sau khi lấy tại kho.
         picked_up_ids: set[str] = set()  # Mã các đơn đã lấy, kể cả đơn đã giao.
         orders_on_board: dict[str, Order] = {}  # Mã đơn và đơn hàng còn trên xe.
 
         for stop in stops:
-            if not stop.is_valid(self.start):
+            if not stop.is_valid(self._depot):
                 return None
 
-            # Chỉ tính quãng đường và thời gian khi xe đổi địa điểm.
-            next_id = stop.location.id
-            if current_id != next_id:
-                try:
-                    distance = self._graph.shortest_distance(current_id, next_id)
-                except NoPathError:
-                    return None
+            step_distance = self._travel_step(current_location, stop.location)
+            if step_distance is None:
+                return None
 
-                if distance < 0 or not isfinite(distance):
-                    return None
-
-                total_distance += distance
-                current_time += self.vehicle.calculate_travel_time(distance)
-                current_id = next_id
+            total_distance += step_distance
+            current_time += self.vehicle.calculate_travel_time(step_distance)
+            current_location = stop.location
 
             order = stop.order
             order_id = order.order_id
-            at_depot = current_id == self.start.id
+            at_depot = current_location.id == self._depot.id
 
             # Khi đã rời kho hoặc bắt đầu giao, xe không được lấy thêm hàng tại kho.
-            if not at_depot or stop.action == "delivery":
-                loading_at_depot = False
+            if visited_depot and (not at_depot or stop.action == "delivery"):
+                left_depot = True
 
             if stop.action == "pickup":
                 if order_id in picked_up_ids:
                     return None
 
-                if at_depot and not loading_at_depot:
-                    return None
+                if at_depot:
+                    if left_depot:
+                        return None
+                    visited_depot = True
 
                 if not self.vehicle.can_carry(order.weight, current_load):
                     return None
@@ -205,7 +223,9 @@ class Route:
             return None
 
         # Lưu kết quả riêng để thử nhiều tuyến từ cùng một điểm xuất phát.
-        result = Route(self._graph, self.vehicle, self.start, self.departure)
+        result = Route(
+            self._graph, self.vehicle, self.start, self.departure, self._depot
+        )
         result._stops = tuple(stops)
         result._times = tuple(stop_times)
         result._distance = total_distance

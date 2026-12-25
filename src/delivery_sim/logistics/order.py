@@ -40,10 +40,14 @@ class Order:
             raise OrderError("Cần đủ hai mốc thời gian")
 
         earliest, latest = delivery_time_range
-        if not isfinite(earliest) or not isfinite(latest):
-            raise OrderError("Khung giờ giao không hợp lệ")
-
-        if earliest < 0 or earliest > latest:
+        if (
+            not isinstance(earliest, (int, float))
+            or not isinstance(latest, (int, float))
+            or not isfinite(earliest)
+            or not isfinite(latest)
+            or earliest < 0
+            or earliest > latest
+        ):
             raise OrderError("Khung giờ giao không hợp lệ")
 
         self._order_id = order_id
@@ -53,6 +57,17 @@ class Order:
         self._delivery = delivery_location
         self._status = Order.PENDING
         self._updated_at = 0.0  # Thời điểm đổi trạng thái gần nhất
+
+    @staticmethod
+    def _lookup_location(
+        locations: Graph | Mapping[str, Location], loc_id: str
+    ) -> Location:
+        """Tra địa điểm từ Graph hoặc từ điển theo mã."""
+        if isinstance(locations, Mapping):
+            if loc_id not in locations:
+                raise OrderError("Không tìm thấy địa điểm của đơn")
+            return locations[loc_id]
+        return locations.get_location(loc_id)
 
     @classmethod
     def from_dict(
@@ -65,47 +80,32 @@ class Order:
 
         order_id = data["order_id"]
         weight = data["weight"]
-        delivery_time_range = data["time_window"]
+        time_window = data["time_window"]
+        delivery_id = data["delivery_id"]
+        pickup_id = data.get("pickup_id")
 
         if not isinstance(order_id, str) or not isinstance(weight, (int, float)):
             raise OrderError("ID đơn hoặc khối lượng không hợp lệ")
+        if not isinstance(time_window, (tuple, list)) or len(time_window) != 2:
+            raise OrderError("Khung giờ giao phải có đúng hai mốc thời gian")
 
-        if not isinstance(delivery_time_range, (tuple, list)):
-            raise OrderError("Khung giờ giao phải là tuple hoặc list")
-
-        if len(delivery_time_range) != 2:
-            raise OrderError("Cần đủ hai mốc thời gian")
-
-        delivery_id = data["delivery_id"]
-        pickup_id = data.get("pickup_id")
+        earliest, latest = time_window
+        if not isinstance(earliest, (int, float)) or not isinstance(
+            latest, (int, float)
+        ):
+            raise OrderError("Khung giờ giao không hợp lệ")
 
         if not isinstance(delivery_id, str) or not delivery_id.strip():
             raise OrderError("ID điểm giao không hợp lệ")
 
-        delivery_id = delivery_id.strip()
-
+        delivery = cls._lookup_location(locations, delivery_id.strip())
+        pickup: Location | None = None
         if pickup_id is not None:
             if not isinstance(pickup_id, str) or not pickup_id.strip():
                 raise OrderError("ID điểm lấy không hợp lệ")
+            pickup = cls._lookup_location(locations, pickup_id.strip())
 
-            pickup_id = pickup_id.strip()
-
-        if isinstance(locations, Mapping):
-            if delivery_id not in locations or (
-                pickup_id is not None and pickup_id not in locations
-            ):
-                raise OrderError("Không tìm thấy địa điểm của đơn")
-
-            delivery = locations[delivery_id]
-            origin = locations[pickup_id] if pickup_id is not None else None
-        else:
-            delivery = locations.get_location(delivery_id)
-            origin = (
-                locations.get_location(pickup_id) if pickup_id is not None else None
-            )
-
-        earliest, latest = delivery_time_range
-        return cls(order_id, weight, delivery, (earliest, latest), origin)
+        return cls(order_id, weight, delivery, (earliest, latest), pickup)
 
     @property
     def order_id(self) -> str:

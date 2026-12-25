@@ -1,0 +1,52 @@
+[
+  {
+    "order_id": "O01",
+    "weight": 2.0,
+    "delivery_id": "L4",
+    "time_window": [0, 12]
+  },
+  {
+    "order_id": "O02",
+    "weight": 3.0,
+    "delivery_id": "L5",
+    "time_window": [10, 25]
+  },
+  {
+    "order_id": "O03",
+    "weight": 8.0,
+    "delivery_id": "L2",
+    "time_window": [20, 45]
+  },
+  {
+    "order_id": "O04",
+    "weight": 10.0,
+    "delivery_id": "L3",
+    "time_window": [0, 18]
+  },
+  {
+    "order_id": "O05",
+    "weight": 12.0,
+    "delivery_id": "L6",
+    "time_window": [10, 35]
+  },
+  {
+    "order_id": "O06",
+    "weight": 120.0,
+    "delivery_id": "L7",
+    "time_window": [0, 45]
+  },
+  {
+    "order_id": "O07",
+    "weight": 5.0,
+    "pickup_id": "L2",
+    "delivery_id": "L6",
+    "time_window": [15, 55]
+  },
+  {
+    "order_id": "O08",
+    "weight": 4.0,
+    "pickup_id": "L7",
+    "delivery_id": "L3",
+    "time_window": [10, 40]
+  }
+]

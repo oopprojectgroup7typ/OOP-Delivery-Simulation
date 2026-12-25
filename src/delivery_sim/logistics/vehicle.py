@@ -6,6 +6,7 @@ from math import isfinite
 from typing import override
 
 from ..common.exceptions import DispatchError
+from ..map.graph import Graph
 from ..map.location import Location
 from .order import Order
 
@@ -47,6 +48,13 @@ class Vehicle(ABC):
     @abstractmethod
     def kind(self) -> str:
         """Trả về tên loại phương tiện."""
+        pass
+
+    @abstractmethod
+    def travel_distance(
+        self, graph: Graph, origin: Location, destination: Location
+    ) -> float:
+        """Tính quãng đường di chuyển giữa hai địa điểm theo km."""
         pass
 
     @property
@@ -125,18 +133,21 @@ class Vehicle(ABC):
         if len({o.order_id for o in batch}) != len(batch):
             raise DispatchError("Trùng ID đơn")
 
-        # Chỉ tính hàng lấy tại đây vào tải lúc xuất phát.
-        load = 0.0
+        # Kiểm tra tải tối đa cho các đơn lấy tại kho và tại vị trí hiện tại.
+        depot_load = 0.0
+        here_load = 0.0
         for order in batch:
             pickup = order.pickup_location
-
-            if pickup is None or pickup.id == self._position.id:
-                load += order.weight
 
             if order.status != Order.PENDING or not self.can_carry(order.weight):
                 raise DispatchError("Đơn đã được nhận hoặc vượt tải")
 
-        if not self.can_carry(load):
+            if pickup is None:
+                depot_load += order.weight
+            elif pickup.id == self._position.id:
+                here_load += order.weight
+
+        if not self.can_carry(depot_load) or not self.can_carry(here_load):
             raise DispatchError("Quá tải lúc rời kho")
 
         for order in batch:
@@ -156,6 +167,13 @@ class Vehicle(ABC):
 
 class MotorVehicle(Vehicle):
     """Phương tiện cơ giới đường bộ."""
+
+    @override
+    def travel_distance(
+        self, graph: Graph, origin: Location, destination: Location
+    ) -> float:
+        """Tính quãng đường đường bộ ngắn nhất giữa hai địa điểm trên đồ thị."""
+        return graph.shortest_distance(origin.id, destination.id)
 
     @override
     def __str__(self) -> str:
@@ -202,3 +220,12 @@ class Drone(Vehicle):
     def kind(self) -> str:
         """Trả về tên loại Drone."""
         return "Drone"
+
+    @override
+    def travel_distance(
+        self, graph: Graph, origin: Location, destination: Location
+    ) -> float:
+        """Tính khoảng cách bay thẳng giữa hai địa điểm có trên bản đồ."""
+        start = graph.get_location(origin.id)
+        end = graph.get_location(destination.id)
+        return start.distance_to(end)

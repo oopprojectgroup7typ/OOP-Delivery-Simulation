@@ -1,0 +1,7 @@
+[
+  {"vehicle_id": "D01", "type": "drone", "position_id": "L1"},
+  {"vehicle_id": "M01", "type": "motorbike", "position_id": "L1"},
+  {"vehicle_id": "T01", "type": "truck", "position_id": "L1"},
+  {"vehicle_id": "D02", "type": "drone", "position_id": "L8"},
+  {"vehicle_id": "M02", "type": "motorbike", "position_id": "L8"}
+]

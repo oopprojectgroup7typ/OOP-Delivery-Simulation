@@ -1,0 +1,32 @@
+{
+  "locations": [
+    {"id": "L1", "name": "Kho Bắc", "x": 0, "y": 0},
+    {"id": "L2", "name": "Quận 1", "x": 3, "y": 4},
+    {"id": "L3", "name": "Quận 3", "x": 6, "y": 0},
+    {"id": "L4", "name": "Bình Thạnh", "x": 6, "y": 4},
+    {"id": "L5", "name": "Phú Nhuận", "x": 3, "y": 8},
+    {"id": "L6", "name": "Thủ Đức", "x": 9, "y": 8},
+    {"id": "L7", "name": "Quận 7", "x": 9, "y": 0},
+    {"id": "L8", "name": "Kho Đông", "x": 12, "y": 4}
+  ],
+  "edges": [
+    {"from": "L1", "to": "L2", "distance_km": 5.5},
+    {"from": "L1", "to": "L3", "distance_km": 6.5},
+    {"from": "L2", "to": "L3", "distance_km": 5.2},
+    {"from": "L2", "to": "L4", "distance_km": 3.5},
+    {"from": "L2", "to": "L5", "distance_km": 4.5},
+    {"from": "L3", "to": "L4", "distance_km": 4.2},
+    {"from": "L3", "to": "L7", "distance_km": 3.5},
+    {"from": "L4", "to": "L5", "distance_km": 5.5},
+    {"from": "L4", "to": "L6", "distance_km": 5.8},
+    {"from": "L4", "to": "L7", "distance_km": 5.5},
+    {"from": "L4", "to": "L8", "distance_km": 7.0},
+    {"from": "L5", "to": "L6", "distance_km": 6.5},
+    {"from": "L6", "to": "L8", "distance_km": 5.5},
+    {"from": "L7", "to": "L8", "distance_km": 5.2}
+  ],
+  "warehouses": [
+    {"id": "WH1", "name": "Kho Bắc", "location_id": "L1", "is_available": true},
+    {"id": "WH2", "name": "Kho Đông", "location_id": "L8", "is_available": true}
+  ]
+}
