@@ -30,6 +30,7 @@ def test_add_edge_and_str() -> None:
     graph.add_location(LOC_A)
     graph.add_edge("K", "A", 4.5) # Tạo đồ thị gồm K, A và nối cạnh, trọng số 4.5.
 
+    assert "K" in graph and LOC_K in graph
     assert graph.get_distance("K", "A") == 4.5
     assert str(graph) == "Graph(2 locations, 1 edges)"
 
