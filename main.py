@@ -24,7 +24,7 @@ class DemoWarehouse:
     def is_available(self) -> bool:
         return self.active
 
-    def can_serve(self, order: Order) -> bool:
+    def can_serve(self, destination: Location) -> bool:
         return True
 
 

@@ -2,51 +2,51 @@
   {
     "order_id": "O01",
     "weight": 2.0,
-    "delivery_id": "L4",
-    "time_window": [0, 12]
+    "delivery_id": "P07",
+    "time_window": [0, 5]
   },
   {
     "order_id": "O02",
     "weight": 3.0,
-    "delivery_id": "L5",
-    "time_window": [10, 25]
+    "delivery_id": "P03",
+    "time_window": [5, 20]
   },
   {
     "order_id": "O03",
     "weight": 8.0,
-    "delivery_id": "L2",
-    "time_window": [20, 45]
+    "delivery_id": "P01",
+    "time_window": [15, 45]
   },
   {
     "order_id": "O04",
     "weight": 10.0,
-    "delivery_id": "L3",
-    "time_window": [0, 18]
+    "delivery_id": "P06",
+    "time_window": [0, 20]
   },
   {
     "order_id": "O05",
     "weight": 12.0,
-    "delivery_id": "L6",
+    "delivery_id": "P10",
     "time_window": [10, 35]
   },
   {
     "order_id": "O06",
     "weight": 120.0,
-    "delivery_id": "L7",
-    "time_window": [0, 45]
+    "delivery_id": "P08",
+    "time_window": [0, 60]
   },
   {
     "order_id": "O07",
     "weight": 5.0,
-    "pickup_id": "L2",
-    "delivery_id": "L6",
-    "time_window": [15, 55]
+    "pickup_id": "P05",
+    "delivery_id": "P04",
+    "time_window": [10, 45]
   },
   {
     "order_id": "O08",
     "weight": 4.0,
-    "pickup_id": "L7",
-    "delivery_id": "L3",
-    "time_window": [10, 40]
+    "pickup_id": "P12",
+    "delivery_id": "P11",
+    "time_window": [10, 45]
   }
 ]

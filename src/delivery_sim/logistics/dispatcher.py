@@ -23,7 +23,7 @@ class Warehouse(Protocol):
     def is_available(self) -> bool:
         pass
 
-    def can_serve(self, order: Order) -> bool:
+    def can_serve(self, destination: Location) -> bool:
         pass
 
 
@@ -78,7 +78,7 @@ class Dispatcher:
             return False
         
         for order in orders:
-            if not warehouse.can_serve(order):
+            if not warehouse.can_serve(order.delivery_location):
                 return False
             
         return True

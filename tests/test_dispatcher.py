@@ -8,6 +8,8 @@ from delivery_sim.logistics.order import Order
 from delivery_sim.logistics.vehicle import Drone, Motorbike, Truck
 from delivery_sim.map.graph import Graph
 from delivery_sim.map.location import Location
+from delivery_sim.map.map_manager import MapManager
+from delivery_sim.map.warehouse import Warehouse
 from delivery_sim.routing.algorithms import CheapestInsertion
 
 POSITIONS = {"K": 0.0, "A": 2.0, "B": 5.0, "C": 8.0, "W": 10.0}
@@ -31,8 +33,8 @@ class FakeWarehouse:
     def is_available(self) -> bool:
         return self.active
 
-    def can_serve(self, order: Order) -> bool:
-        return self.blocked != order.order_id
+    def can_serve(self, destination: Location) -> bool:
+        return self.blocked != destination.id
 
 
 class FakeMapManager:
@@ -102,8 +104,8 @@ def test_multiple_warehouses() -> None:
     assignments, _ = dispatcher.assign_orders([order], vehicles)
     assert assignments[0].vehicle is vehicles[0]
 
-    # CHặn luôn đơn 
-    manager.warehouses[0].blocked = "O"
+    # CHặn luôn điểm giao C ở kho còn lại
+    manager.warehouses[0].blocked = "C"
     assert dispatcher.assign_orders([order], vehicles) == ([], [order])
 
 
@@ -319,3 +321,30 @@ def test_drone_straight_flight() -> None:
     assert plans2[0].route.distance == 5
     assert plans2[0].route.times == (0, 5)
     assert plans2[0].cost == 25000
+
+
+def test_real_warehouse_and_map_manager() -> None:
+    """Dispatcher hoạt động trực tiếp với Warehouse và MapManager thật."""
+    manager = MapManager()
+    for loc_id in POSITIONS:
+        manager.add_location(Point(loc_id))
+    graph = manager.get_graph()
+    for a, b in [("K", "A"), ("A", "B"), ("B", "C"), ("C", "W")]:
+        graph.add_edge(a, b)
+
+    wh_k = Warehouse("WH1", graph.get_location("K"), service_radius_km=6.0)
+    wh_w = Warehouse(
+        "WH2", graph.get_location("W"), service_radius_km=10.0, available=False
+    )
+    manager.add_warehouse(wh_k)
+    manager.add_warehouse(wh_w)
+
+    drone = Drone("D1", graph.get_location("K"))
+    near = Order("O1", 1, graph.get_location("B"), (0, 15))
+    far = Order("O2", 1, graph.get_location("C"), (0, 15))
+
+    plans, unassigned = Dispatcher(manager).dispatch([near, far], [drone])
+    assert len(plans) == 1
+    assert plans[0].warehouse is wh_k
+    assert plans[0].orders == (near,)
+    assert unassigned == [far]
