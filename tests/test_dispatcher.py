@@ -1,12 +1,9 @@
-from dataclasses import dataclass
-
 import pytest
 
 from delivery_sim.common.exceptions import DispatchError, InvalidLocationError
 from delivery_sim.logistics.dispatcher import Dispatcher
 from delivery_sim.logistics.order import Order
 from delivery_sim.logistics.vehicle import Drone, Motorbike, Truck
-from delivery_sim.map.graph import Graph
 from delivery_sim.map.location import Location
 from delivery_sim.map.map_manager import MapManager
 from delivery_sim.map.warehouse import Warehouse
@@ -19,53 +16,38 @@ def Point(loc_id: str) -> Location:
     return Location(loc_id, f"Điểm {loc_id}", POSITIONS.get(loc_id, 0.0), 0.0)
 
 
-@dataclass
-class FakeWarehouse:
-    """Kho giả phục vụ unit test Dispatcher."""
+def build_map(
+    k_radius: float = 10.0,
+    w_radius: float = 10.0,
+    k_open: bool = True,
+    w_open: bool = True,
+) -> MapManager:
+    """Tạo MapManager gồm 5 điểm K–A–B–C–W và 2 kho WH_K, WH_W."""
+    manager = MapManager()
+    for loc_id in POSITIONS:
+        manager.add_location(Point(loc_id))
 
-    point: Location
-    active: bool = True
-    blocked: str = ""
+    graph = manager.get_graph()
+    for a, b in [("K", "A"), ("A", "B"), ("B", "C"), ("C", "W")]:
+        graph.add_edge(a, b)
 
-    def get_location(self) -> Location:
-        return self.point
-
-    def is_available(self) -> bool:
-        return self.active
-
-    def can_serve(self, destination: Location) -> bool:
-        return self.blocked != destination.id
-
-
-class FakeMapManager:
-    """Bộ quản lý bản đồ giả gồm 5 điểm K–A–B–C–W và 2 kho K, W."""
-
-    def __init__(self) -> None:
-        self.graph = Graph()
-        for loc_id in POSITIONS:
-            self.graph.add_location(Point(loc_id))
-        for a, b in [("K", "A"), ("A", "B"), ("B", "C"), ("C", "W")]:
-            self.graph.add_edge(a, b)
-        self.warehouses = [
-            FakeWarehouse(self.graph.get_location("K")),
-            FakeWarehouse(self.graph.get_location("W")),
-        ]
-
-    def get_graph(self) -> Graph:
-        return self.graph
-
-    def get_warehouses(self) -> list[FakeWarehouse]:
-        return self.warehouses.copy()
+    manager.add_warehouse(
+        Warehouse("WH_K", graph.get_location("K"), k_radius, available=k_open)
+    )
+    manager.add_warehouse(
+        Warehouse("WH_W", graph.get_location("W"), w_radius, available=w_open)
+    )
+    return manager
 
 
 def test_preview_then_dispatch() -> None:
     truck = Truck("T", Point("K"))
     order = Order("O", 4, Point("B"), (12, 15), Point("A"))
 
-    dispatcher = Dispatcher(FakeMapManager(), CheapestInsertion())
+    dispatcher = Dispatcher(build_map(), CheapestInsertion())
     # Chỉ xem thử assign đơn thế nào.
     preview, pending = dispatcher.assign_orders([order], [truck])
-    assert order.status == Order.PENDING and truck.orders == () 
+    assert order.status == Order.PENDING and truck.orders == ()
 
     # Chốt chuyến trùng với lộ trình xem thử.
     assignments, unassigned = dispatcher.dispatch([order], [truck])
@@ -89,31 +71,34 @@ def test_preview_then_dispatch() -> None:
 
 
 def test_multiple_warehouses() -> None:
-    manager = FakeMapManager()
+    manager = build_map()
     vehicles = [Drone("D1", Point("K")), Drone("D2", Point("W"))]
     order = Order("O", 1, Point("C"), (0, 20))
 
     dispatcher = Dispatcher(manager)
     assignments, _ = dispatcher.assign_orders([order], vehicles)
     plan = assignments[0]
-    # Chọn warehouse D2 gần hơn.
-    assert plan.vehicle is vehicles[1] and plan.warehouse is manager.warehouses[1]
+    # Chọn kho WH_W gần điểm C hơn.
+    assert plan.vehicle is vehicles[1]
+    assert plan.warehouse is manager.get_warehouse("WH_W")
 
-    # Nếu đóng kho D2 thì tự chuyển sang D1.
-    manager.warehouses[1].active = False
-    assignments, _ = dispatcher.assign_orders([order], vehicles)
+    # Nếu đóng kho WH_W thì tự chuyển sang WH_K.
+    closed_w = build_map(w_open=False)
+    assignments, _ = Dispatcher(closed_w).assign_orders([order], vehicles)
     assert assignments[0].vehicle is vehicles[0]
+    assert assignments[0].warehouse is closed_w.get_warehouse("WH_K")
 
-    # CHặn luôn điểm giao C ở kho còn lại
-    manager.warehouses[0].blocked = "C"
-    assert dispatcher.assign_orders([order], vehicles) == ([], [order])
+    # Thu nhỏ bán kính kho WH_K để không phục vụ được điểm C (cách 8 km).
+    closed_w.get_warehouse("WH_K").service_radius_km = 5.0
+    assert Dispatcher(closed_w).assign_orders([order], vehicles) == ([], [order])
 
 
 def test_overload_and_unreachable() -> None:
-    manager = FakeMapManager()
+    manager = build_map()
     vehicle = Motorbike("M", Point("K"))
-    manager.graph.remove_edge("B", "C")
-    manager.graph.remove_edge("C", "W")
+    graph = manager.get_graph()
+    graph.remove_edge("B", "C")
+    graph.remove_edge("C", "W")
 
     orders = [
         Order("1", 20, Point("A"), (0, 30)),
@@ -123,17 +108,17 @@ def test_overload_and_unreachable() -> None:
 
     _, unassigned = Dispatcher(manager).dispatch(orders, [vehicle])
 
-    assert vehicle.orders == (orders[0],) # Đơn 1 được nhận
-    assert unassigned == orders[1:] # Đơn 2 quá tải, Đơn 3 không thể tới C vì xóa cạnh.
+    assert vehicle.orders == (orders[0],)  # Đơn 1 được nhận
+    assert unassigned == orders[1:]  # Đơn 2 quá tải, Đơn 3 không thể tới C vì xóa cạnh.
 
     for order in unassigned:
         assert order.status == Order.PENDING
 
 
-def test_fallback_warehouse() -> None: 
+def test_fallback_warehouse() -> None:
     """Tự chuyển sang kho tiếp theo khi kho trước không còn hợp lệ."""
-    manager = FakeMapManager()
-    manager.graph.remove_edge("K", "A")
+    manager = build_map()
+    manager.get_graph().remove_edge("K", "A")
 
     first = Motorbike("M1", Point("K"))
     second = Motorbike("M2", Point("W"))
@@ -148,7 +133,7 @@ def test_fallback_warehouse() -> None:
 
 def test_shortest_road_distance() -> None:
     """Tuyến qua A dài 7 km, ngắn hơn đường trực tiếp K đến B dài 9 km."""
-    manager = FakeMapManager()
+    manager = build_map()
     graph = manager.get_graph()
     graph.remove_edge("K", "A")
     graph.add_edge("K", "A", 4.0)
@@ -170,11 +155,11 @@ def test_shortest_road_distance() -> None:
 
 
 @pytest.fixture
-def sample_map() -> FakeMapManager:
-    return FakeMapManager()
+def sample_map() -> MapManager:
+    return build_map()
 
 
-def test_unknown_location(sample_map: FakeMapManager) -> None:
+def test_unknown_location(sample_map: MapManager) -> None:
     vehicle = Drone("D", Point("K"))
     order = Order("O", 1, Point("UNKNOWN"), (0, 10))
 
@@ -183,7 +168,7 @@ def test_unknown_location(sample_map: FakeMapManager) -> None:
     assert order.status == Order.PENDING and vehicle.orders == ()
 
 
-def test_duplicate_vehicle_id(sample_map: FakeMapManager) -> None:
+def test_duplicate_vehicle_id(sample_map: MapManager) -> None:
     fleet = [Drone("D", Point("K")), Drone("D", Point("W"))]
     order = Order("O", 1, Point("A"), (0, 10))
 
@@ -197,7 +182,7 @@ def test_duplicate_vehicle_id(sample_map: FakeMapManager) -> None:
     [(5, True), (6, False), (16, False)],
 )
 def test_delivery_time_range(
-    sample_map: FakeMapManager, now: float, accepted: bool
+    sample_map: MapManager, now: float, accepted: bool
 ) -> None:
     order = Order("1", 4, Point("B"), (12, 15), Point("A"))
     truck = Truck("T", Point("K"))
@@ -211,7 +196,7 @@ def test_busy_vehicle() -> None:
     bike = Motorbike("V", Point("K"))
     order = Order("1", 1, Point("A"), (0, 10))
 
-    dispatcher = Dispatcher(FakeMapManager())
+    dispatcher = Dispatcher(build_map())
     dispatcher.dispatch([order], [bike])
 
     other = Order("2", 1, Point("A"), (0, 10))
@@ -222,7 +207,7 @@ def test_choose_cheaper_vehicle() -> None:
     order = Order("1", 1, Point("A"), (0, 10))
     bike = Motorbike("V", Point("K"))
 
-    assignments, _ = Dispatcher(FakeMapManager()).dispatch(
+    assignments, _ = Dispatcher(build_map()).dispatch(
         [order], [Drone("D", Point("K")), bike]
     )
     assert assignments[0].vehicle is bike
@@ -234,9 +219,7 @@ def test_two_vehicles() -> None:
     second = Order("2", 5, Point("C"), (0, 2))
 
     orders = [first, second]
-    plans, pending = Dispatcher(FakeMapManager(), optimize=False).dispatch(
-        orders, fleet
-    )
+    plans, pending = Dispatcher(build_map(), optimize=False).dispatch(orders, fleet)
 
     # Chia đều mỗi xe mỗi đơn.
     assert not pending
@@ -250,7 +233,7 @@ def test_two_vehicles() -> None:
 
 
 def test_new_trip_after_delivery() -> None:
-    manager = FakeMapManager()
+    manager = build_map()
     truck = Truck("T", Point("K"))
     dispatcher = Dispatcher(manager)
 
@@ -270,7 +253,7 @@ def test_new_trip_after_delivery() -> None:
     plans2, pending2 = dispatcher.dispatch([second], [truck], now=10)
 
     assert pending2 == [] and len(plans2) == 1
-    assert plans2[0].warehouse is manager.warehouses[1]
+    assert plans2[0].warehouse is manager.get_warehouse("WH_W")
     assert [stop.location.id for stop in plans2[0].route] == ["W", "C"]
     assert plans2[0].route.distance == 7
     assert plans2[0].route.times == (20, 24)
@@ -293,11 +276,12 @@ def test_new_trip_after_delivery() -> None:
     assert plans3[0].route.times == (30, 36)
 
 
-def test_drone_straight_flight() -> None: 
+def test_drone_straight_flight() -> None:
     """Drone bay thẳng theo khoảng cách Euclid, dù xóa cạnh đồ thị."""
-    manager = FakeMapManager()
-    manager.graph.remove_edge("B", "C")
-    manager.graph.remove_edge("C", "W")
+    manager = build_map()
+    graph = manager.get_graph()
+    graph.remove_edge("B", "C")
+    graph.remove_edge("C", "W")
 
     drone = Drone("D1", Point("K"))
     order = Order("O1", 1, Point("C"), (0, 10))
@@ -307,15 +291,15 @@ def test_drone_straight_flight() -> None:
     assert plans[0].route.distance == 8
     assert plans[0].route.times == (0, 8)
 
-    weighted = FakeMapManager()
-    graph = weighted.get_graph()
-    graph.remove_edge("K", "A")
-    graph.add_edge("K", "A", 4.0)
-    graph.add_edge("K", "B", 9.0)
+    weighted = build_map()
+    wgraph = weighted.get_graph()
+    wgraph.remove_edge("K", "A")
+    wgraph.add_edge("K", "A", 4.0)
+    wgraph.add_edge("K", "B", 9.0)
 
-    drone2 = Drone("D2", graph.get_location("K"))
-    order2 = Order("O2", 1, graph.get_location("B"), (0, 5))
-    
+    drone2 = Drone("D2", wgraph.get_location("K"))
+    order2 = Order("O2", 1, wgraph.get_location("B"), (0, 5))
+
     plans2, pending2 = Dispatcher(weighted).dispatch([order2], [drone2])
     assert pending2 == []
     assert plans2[0].route.distance == 5
@@ -323,21 +307,10 @@ def test_drone_straight_flight() -> None:
     assert plans2[0].cost == 25000
 
 
-def test_real_warehouse_and_map_manager() -> None:
-    """Dispatcher hoạt động trực tiếp với Warehouse và MapManager thật."""
-    manager = MapManager()
-    for loc_id in POSITIONS:
-        manager.add_location(Point(loc_id))
+def test_service_radius_limit() -> None:
+    """Chỉ phân đơn nằm trong bán kính phục vụ của kho đang mở."""
+    manager = build_map(k_radius=6.0, w_open=False)
     graph = manager.get_graph()
-    for a, b in [("K", "A"), ("A", "B"), ("B", "C"), ("C", "W")]:
-        graph.add_edge(a, b)
-
-    wh_k = Warehouse("WH1", graph.get_location("K"), service_radius_km=6.0)
-    wh_w = Warehouse(
-        "WH2", graph.get_location("W"), service_radius_km=10.0, available=False
-    )
-    manager.add_warehouse(wh_k)
-    manager.add_warehouse(wh_w)
 
     drone = Drone("D1", graph.get_location("K"))
     near = Order("O1", 1, graph.get_location("B"), (0, 15))
@@ -345,6 +318,6 @@ def test_real_warehouse_and_map_manager() -> None:
 
     plans, unassigned = Dispatcher(manager).dispatch([near, far], [drone])
     assert len(plans) == 1
-    assert plans[0].warehouse is wh_k
+    assert plans[0].warehouse is manager.get_warehouse("WH_K")
     assert plans[0].orders == (near,)
     assert unassigned == [far]

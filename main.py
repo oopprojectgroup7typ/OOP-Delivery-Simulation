@@ -1,61 +1,35 @@
 """Điểm chạy mẫu minh họa luồng lập kế hoạch và giao hàng."""
 
-from dataclasses import dataclass
-
 from delivery_sim.logistics.dispatcher import Assignment, Dispatcher
 from delivery_sim.logistics.order import Order
 from delivery_sim.logistics.vehicle import Drone
-from delivery_sim.map.graph import Graph
 from delivery_sim.map.location import Location
+from delivery_sim.map.map_manager import MapManager
+from delivery_sim.map.warehouse import Warehouse
 from delivery_sim.routing.algorithms import CheapestInsertion, NearestNeighbor
 from delivery_sim.routing.route_planner import RoutePlanner
 
 
-@dataclass
-class DemoWarehouse:
-    """Kho mẫu tối giản phục vụ chạy thử."""
+def build_demo_map() -> MapManager:
+    """Tạo bản đồ mẫu gồm 5 điểm K–A–B–C–W trên một trục và 2 kho."""
+    manager = MapManager()
+    points = [
+        Location("K", "Kho K", 0.0, 0.0),
+        Location("A", "Điểm A", 2.0, 0.0),
+        Location("B", "Điểm B", 5.0, 0.0),
+        Location("C", "Điểm C", 8.0, 0.0),
+        Location("W", "Kho W", 10.0, 0.0),
+    ]
+    for point in points:
+        manager.add_location(point)
 
-    location: Location
-    active: bool = True
+    graph = manager.get_graph()
+    for a, b in [("K", "A"), ("A", "B"), ("B", "C"), ("C", "W")]:
+        graph.add_edge(a, b)
 
-    def get_location(self) -> Location:
-        return self.location
-
-    def is_available(self) -> bool:
-        return self.active
-
-    def can_serve(self, destination: Location) -> bool:
-        return True
-
-
-class DemoMap:
-    """Bản đồ mẫu gồm 5 điểm K–A–B–C–W trên một trục."""
-
-    def __init__(self) -> None:
-        self._graph = Graph()
-        points = [
-            Location("K", "Kho K", 0.0, 0.0),
-            Location("A", "Điểm A", 2.0, 0.0),
-            Location("B", "Điểm B", 5.0, 0.0),
-            Location("C", "Điểm C", 8.0, 0.0),
-            Location("W", "Kho W", 10.0, 0.0),
-        ]
-        for point in points:
-            self._graph.add_location(point)
-
-        for a, b in [("K", "A"), ("A", "B"), ("B", "C"), ("C", "W")]:
-            self._graph.add_edge(a, b)
-
-        self._warehouses = [
-            DemoWarehouse(self._graph.get_location("K")),
-            DemoWarehouse(self._graph.get_location("W")),
-        ]
-
-    def get_graph(self) -> Graph:
-        return self._graph
-
-    def get_warehouses(self) -> list[DemoWarehouse]:
-        return self._warehouses.copy()
+    manager.add_warehouse(Warehouse("WH_K", graph.get_location("K"), 10.0))
+    manager.add_warehouse(Warehouse("WH_W", graph.get_location("W"), 10.0))
+    return manager
 
 
 def show_plan(assignments: list[Assignment], unassigned: list[Order]) -> None:
@@ -84,7 +58,7 @@ def follow_plan(assignments: list[Assignment]) -> None:
 
 
 def main() -> None:
-    manager = DemoMap()
+    manager = build_demo_map()
     graph = manager.get_graph()
     vehicles = [Drone("D1", graph.get_location("K"))]
     orders = [
