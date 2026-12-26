@@ -1,4 +1,4 @@
-"""Cây ngoại lệ dùng chung cho toàn bộ"""
+"""Cây ngoại lệ dùng chung cho toàn bộ hệ thống."""
 
 
 class DeliverySimError(Exception):
@@ -23,6 +23,10 @@ class InvalidEdgeError(MapError):
 
 class NoPathError(MapError):
     """Không có đường đi giữa 2 địa điểm."""
+
+
+class MapDataError(MapError):
+    """File dữ liệu thiếu, JSON hỏng hoặc thiếu trường."""
 
 
 class OrderError(DeliverySimError):

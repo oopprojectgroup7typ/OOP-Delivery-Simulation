@@ -26,6 +26,9 @@ class Graph:
         return len(self._locations)
 
     def __contains__(self, loc_id: object) -> bool:
+        """Kiểm tra theo ID hoặc theo đối tượng Location."""
+        if isinstance(loc_id, Location):
+            return loc_id.id in self._locations
         return loc_id in self._locations
 
     def __iter__(self) -> Iterator[Location]:
@@ -99,7 +102,6 @@ class Graph:
     def get_distance(self, a: str, b: str) -> float:
         self._validate_location(a)
         self._validate_location(b)
-        
         if b not in self._adjacency[a]:
             raise InvalidEdgeError("No edge")
         return self._adjacency[a][b]
