@@ -62,5 +62,7 @@ class Location:
                 x=float(data["x"]),
                 y=float(data["y"]),
             )
-        except (KeyError, TypeError, ValueError) as exc:
-            raise InvalidLocationError(f"Invalid location data: {exc}") from exc
+        except KeyError as exc:
+            raise InvalidLocationError(f"Missing field: {exc}") from exc
+        except (TypeError, ValueError) as exc:
+            raise InvalidLocationError(f"Invalid value: {exc}") from exc
