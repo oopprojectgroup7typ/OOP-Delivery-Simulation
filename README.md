@@ -65,5 +65,4 @@ $py = ".\.venv\Scripts\python.exe"
 & $py -m ruff check .
 & $py -m mypy --strict src
 & $py -m pytest -v
-& $py -m pytest --cov=src --cov-report=term-missing
 ```
