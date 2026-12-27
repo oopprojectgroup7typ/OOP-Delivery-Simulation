@@ -65,5 +65,7 @@ class MapManager:
         return self._graph
 
     def __repr__(self) -> str:
-        warehouse_ids = list(self._warehouses.keys())
-        return f"MapManager(graph={self._graph}, warehouses={warehouse_ids})"
+        return (
+            f"MapManager(graph={self._graph}, "
+            f"warehouses={list(self._warehouses)})"
+        )
