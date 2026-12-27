@@ -1,0 +1,176 @@
+@startuml ClassDiagram
+set namespaceSeparator none
+hide circle
+skinparam dpi 150
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam padding 4
+skinparam nodesep 52
+skinparam ranksep 52
+skinparam packageStyle rectangle
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1E3A5F
+  HeaderBackgroundColor #E8F1FA
+  ArrowColor #334155
+  ArrowThickness 1.2
+}
+skinparam package {
+  BorderColor #94A3B8
+  FontColor #1E3A5F
+  FontStyle bold
+}
+
+title Kiến trúc lớp cốt lõi — delivery_sim
+
+'Kiến trúc trong folder logistics'
+package "logistics" #F4F8FD {
+  class Dispatcher {
+    + select_warehouse(...)
+    + find_suitable_vehicle(...)
+    + assign_orders(orders, vehicles)
+    + dispatch(orders, vehicles)
+  }
+
+  class Order {
+    - order_id: str
+    - weight: float
+    - delivery_time_range: tuple
+    - status: str
+    + set_status(status, now)
+    + is_delivered(): bool
+    + is_late(now): bool
+    + {static} from_dict(data, locations)
+  }
+
+  abstract class Vehicle {
+    # vehicle_id: str
+    # position: Location
+    # capacity: float
+    # speed: float
+    # cost_per_km: float
+    + {abstract} kind(): str
+    + {abstract} travel_distance(graph, a, b): float
+    + can_carry(weight): bool
+    + calculate_cost(distance): float
+    + calculate_travel_time(distance): float
+    + is_available(): bool
+    + assign_orders(orders, now)
+    + move(location)
+  }
+
+  abstract class MotorVehicle {
+    + travel_distance(graph, a, b): float
+  }
+
+  class Motorbike {
+    + kind(): str
+  }
+
+  class Truck {
+    + kind(): str
+  }
+
+  class Drone {
+    + kind(): str
+    + travel_distance(graph, a, b): float
+  }
+}
+
+'Kiến trúc trong folder routing'
+package "routing" #F2FBF7 {
+  interface RoutePlanner <<interface>> {
+    + plan_route(route, orders): Route
+  }
+
+  class NearestNeighbor {
+    + plan_route(route, orders): Route
+  }
+
+  class CheapestInsertion {
+    + plan_route(route, orders): Route
+  }
+
+  class Route {
+    - departure: float
+    - distance: float
+    - times: tuple
+    + split(orders)
+    + evaluate(stops): Route
+  }
+}
+
+'Kiến trúc trong folder map'
+package "map" #FFFDF5 {
+  class MapManager {
+    + add_location(location)
+    + add_warehouse(warehouse)
+    + get_graph(): Graph
+    + get_warehouses(): list
+    + get_nearest_warehouse(dest_id)
+  }
+
+  class Warehouse {
+    - warehouse_id: str
+    - service_radius_km: float
+    - available: bool
+    + get_location(): Location
+    + is_available(): bool
+    + can_serve(destination): bool
+    + {static} from_dict(data, locations)
+  }
+
+  class Graph {
+    - adjacency: dict
+    + add_location(location)
+    + add_edge(a, b, distance)
+    + shortest_distance(a, b): float
+    + shortest_path(a, b): list
+    + __add__(other): Graph
+  }
+
+  class Location {
+    + id: str
+    + name: str
+    + x: float
+    + y: float
+    + distance_to(other): float
+    + {static} from_dict(data)
+  }
+}
+
+'Inheritance'
+Vehicle <|-- MotorVehicle
+MotorVehicle <|-- Motorbike
+MotorVehicle <|-- Truck
+Vehicle <|-- Drone
+
+'Realization'
+RoutePlanner <|.. NearestNeighbor
+RoutePlanner <|.. CheapestInsertion
+
+'Composition'
+MapManager "1" *-- "1" Graph
+
+'Aggregation'
+MapManager "1" o-- "0..*" Warehouse
+Graph "1" o-- "0..*" Location
+Order "0..*" -right-o "0..1" Vehicle
+
+'Association'
+Warehouse "0..*" --> "1" Location
+Dispatcher "0..*" --> "1" MapManager
+Dispatcher "0..*" --> "1" RoutePlanner
+Route "0..*" -left-> "1" Vehicle
+
+'Dependency'
+Dispatcher ..> Vehicle
+Dispatcher ..> Order
+RoutePlanner ..> Route
+
+@enduml
