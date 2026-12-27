@@ -19,7 +19,7 @@ Các yêu cầu chính của hệ thống:
 | STT | MSSV | Họ và tên | GitHub | Phần phụ trách |
 |---|---|---|---|---|
 | 1 | 25122084 | Bùi Thị Uyên Phương | `@btuphuong` | **Mô phỏng và tích hợp hệ thống:** mô phỏng theo bước thời gian; theo dõi vị trí phương tiện và trạng thái đơn; thống kê quãng đường, chi phí, số đơn trễ và xuất báo cáo; vẽ lộ trình bằng `matplotlib`, so sánh thuật toán; giao diện console, tích hợp và kiểm thử tích hợp. |
-| 2 | 25122090 | Nguyễn Minh Thư | `@nmthu` | **Bản đồ và quản lý dữ liệu:** địa điểm và đồ thị có trọng số; truy vấn khoảng cách, đường đi ngắn nhất; quản lý nhiều kho xuất phát và tìm kho gần nhất; đọc, ghi và kiểm tra dữ liệu bản đồ JSON; context manager, ngoại lệ bản đồ và kiểm thử. |
+| 2 | 25122090 | Nguyễn Minh Thư | `@ainthu-pk` | **Bản đồ và quản lý dữ liệu:** địa điểm và đồ thị có trọng số; truy vấn khoảng cách, đường đi ngắn nhất; quản lý nhiều kho xuất phát và tìm kho gần nhất; đọc, ghi và kiểm tra dữ liệu bản đồ JSON; context manager, ngoại lệ bản đồ và kiểm thử. |
 | 3 | 25122095 | Ông Thị Kim Yến | `@yenongtk` | **Đơn hàng, phương tiện và định tuyến:** quản lý đơn hàng (gồm pickup-delivery); xe máy, xe tải, drone; phân đơn theo tải trọng, khung giờ giao và kho xuất phát; cài đặt Nearest Neighbor, Cheapest Insertion, cải thiện bằng 2-opt và kiểm thử. |
 
 ## Cấu trúc thư mục
