@@ -54,6 +54,9 @@ class Simulator(ReprMixin):
 
     def run(self) -> dict[str, Any]:
         """Chạy mô phỏng liên tục cho đến khi hoàn tất và trả về thống kê."""
+        if self._clock.max_time is None:
+            raise SimulationError("Cần đặt max_time khi chạy run() tự động.")
+
         if not self._initialized:
             self.initialize()
 

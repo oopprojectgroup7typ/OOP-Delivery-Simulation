@@ -1,5 +1,7 @@
 """Quản lý thời gian mô phỏng theo đơn vị phút."""
 
+from math import isfinite
+
 from delivery_sim.common.exceptions import SimulationError
 from delivery_sim.common.mixins import JsonMixin, ReprMixin
 
@@ -8,10 +10,10 @@ class SimulationClock(ReprMixin, JsonMixin):
     """Đồng hồ mô phỏng tiến theo từng bước thời gian cố định."""
 
     def __init__(self, step_size: float = 1.0, max_time: float | None = None) -> None:
-        if step_size <= 0:
-            raise SimulationError("step_size phải lớn hơn 0.")
-        if max_time is not None and max_time < 0:
-            raise SimulationError("max_time không được âm.")
+        if not isfinite(step_size) or step_size <= 0:
+            raise SimulationError("step_size phải là số hữu hạn lớn hơn 0.")
+        if max_time is not None and (not isfinite(max_time) or max_time < 0):
+            raise SimulationError("max_time phải là số hữu hạn không âm.")
 
         self._step_size: float = step_size
         self._max_time: float | None = max_time

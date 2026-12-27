@@ -32,7 +32,11 @@ def test_clock_tick_and_reset(clock: SimulationClock) -> None:
     [
         (0.0, 10.0),
         (-1.0, 10.0),
+        (float("nan"), 10.0),
+        (float("inf"), 10.0),
         (1.0, -5.0),
+        (1.0, float("nan")),
+        (1.0, float("inf")),
     ],
 )
 def test_clock_invalid_init_raises(step_size: float, max_time: float) -> None:
@@ -72,3 +76,9 @@ def test_simulator_run_and_callback(clock: SimulationClock) -> None:
     assert stats["steps_run"] == 3
     assert stats["completed"] is True
     assert "Simulator" in repr(sim)
+
+
+def test_simulator_run_without_max_time_raises() -> None:
+    sim = Simulator(SimulationClock(step_size=1.0, max_time=None))
+    with pytest.raises(SimulationError):
+        sim.run()

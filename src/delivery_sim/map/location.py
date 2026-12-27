@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import total_ordering
 from typing import Any
 
 from delivery_sim.common.exceptions import InvalidLocationError
 
 
+@total_ordering
 @dataclass(frozen=True, eq=False)
 class Location:
-    """Điểm bất biến. Tọa độ được tính bằng km"""
+    """Điểm bất biến. Tọa độ được tính bằng km."""
 
     id: str
     name: str
@@ -19,9 +21,9 @@ class Location:
     y: float
 
     def __post_init__(self) -> None:
-        if not self.id:
+        if not self.id.strip():
             raise InvalidLocationError("Location id must not be empty")
-        if not self.name:
+        if not self.name.strip():
             raise InvalidLocationError("Location name must not be empty")
         if not (math.isfinite(self.x) and math.isfinite(self.y)):
             raise InvalidLocationError("Coordinates must be finite numbers")
@@ -38,7 +40,9 @@ class Location:
     def __hash__(self) -> int:
         return hash(self.id)
 
-    def __lt__(self, other: Location) -> bool:
+    def __lt__(self, other: object) -> bool:
+        if not isinstance(other, Location):
+            return NotImplemented
         return self.id < other.id
 
     def __str__(self) -> str:
@@ -46,16 +50,19 @@ class Location:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Location:
-        """Xây dựng địa điểm từ 1 dict có keys là id, name, x, y"""
+        """Tạo địa điểm từ từ điển chứa mã, tên và tọa độ."""
         try:
+            raw_id = data["id"]
+            raw_name = data["name"]
+            if not isinstance(raw_id, str) or not isinstance(raw_name, str):
+                raise InvalidLocationError("Location id and name must be strings")
             return cls(
-                id=str(data["id"]),
-                name=str(data["name"]),
+                id=raw_id,
+                name=raw_name,
                 x=float(data["x"]),
                 y=float(data["y"]),
             )
         except KeyError as exc:
             raise InvalidLocationError(f"Missing field: {exc}") from exc
-
         except (TypeError, ValueError) as exc:
             raise InvalidLocationError(f"Invalid value: {exc}") from exc
