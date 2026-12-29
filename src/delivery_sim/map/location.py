@@ -1,7 +1,4 @@
 """Một điểm trên bản đồ."""
-
-from __future__ import annotations
-
 import math
 from dataclasses import dataclass
 from functools import total_ordering
@@ -28,7 +25,7 @@ class Location:
         if not (math.isfinite(self.x) and math.isfinite(self.y)):
             raise InvalidLocationError("Coordinates must be finite numbers")
 
-    def distance_to(self, other: Location) -> float:
+    def distance_to(self, other: 'Location') -> float:
         """Khoảng cách Euclid."""
         return math.hypot(self.x - other.x, self.y - other.y)
 
@@ -40,17 +37,15 @@ class Location:
     def __hash__(self) -> int:
         return hash(self.id)
 
-    def __lt__(self, other: object) -> bool:
-        if not isinstance(other, Location):
-            return NotImplemented
+    def __lt__(self, other: 'Location') -> bool:
         return self.id < other.id
 
     def __str__(self) -> str:
         return f"{self.name} ({self.id}) at ({self.x}, {self.y})"
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> Location:
-        """Tạo địa điểm từ từ điển chứa mã, tên và tọa độ."""
+    def from_dict(cls, data: dict[str, Any]) -> 'Location':
+        """Xây dựng địa điểm từ 1 dict có keys là id, name, x, y"""
         try:
             raw_id = data["id"]
             raw_name = data["name"]

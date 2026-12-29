@@ -1,7 +1,3 @@
-"""Đồ thị vô hướng có trọng số biểu diễn bản đồ giao hàng."""
-
-from __future__ import annotations
-
 import heapq
 import math
 from collections.abc import Iterator
