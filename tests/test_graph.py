@@ -73,7 +73,10 @@ def test_edge_to_self(base_graph: Graph) -> None:
         base_graph.add_edge("A", "A")
 
 
-@pytest.mark.parametrize("bad_distance", [0.0, -1.0])
+@pytest.mark.parametrize(
+    "bad_distance",
+    [0.0, -1.0, -2.5, float("nan"), float("inf"), float("-inf")],
+)
 def test_edge_non_positive_distance(base_graph: Graph, bad_distance: float) -> None:
     with pytest.raises(InvalidEdgeError):
         base_graph.add_edge("A", "B", bad_distance)
@@ -104,7 +107,7 @@ def test_get_distance_without_edge(graph: Graph) -> None:
         graph.get_distance("A", "D")
 
 
-# ---------- shortest_distance ----------
+# ---------- shortest_distance / shortest_path ----------
 
 
 def test_shortest_distance_same_node(graph: Graph) -> None:
@@ -137,7 +140,6 @@ def test_shortest_distance_unknown_location(graph: Graph, a: str, b: str) -> Non
         graph.shortest_distance(a, b)
 
 
-
 def test_shortest_path(graph: Graph) -> None:
     assert graph.shortest_path("A", "C") == ["A", "B", "C"]
 
@@ -149,6 +151,9 @@ def test_shortest_path_same_node(graph: Graph) -> None:
 def test_shortest_path_no_path(graph: Graph) -> None:
     with pytest.raises(NoPathError):
         graph.shortest_path("A", "D")
+
+
+# ---------- remove_edge / special methods ----------
 
 
 def test_remove_edge(graph: Graph) -> None:
@@ -167,6 +172,7 @@ def test_len_and_contains(graph: Graph) -> None:
     assert len(graph) == 4
     assert "A" in graph
     assert "Z" not in graph
+    assert str(graph) == "Graph(4 locations, 3 edges)"
 
 
 def test_iter_yields_locations(graph: Graph) -> None:
@@ -176,7 +182,39 @@ def test_iter_yields_locations(graph: Graph) -> None:
 def test_contains_location(graph: Graph) -> None:
     assert graph.get_location("A") in graph
 
-@pytest.mark.parametrize("bad_distance", [0.0, -1.0, float("nan"), float("inf")])
-def test_edge_non_positive_distance(base_graph: Graph, bad_distance: float) -> None:
-    with pytest.raises(InvalidEdgeError):
-        base_graph.add_edge("A", "B", bad_distance)
+
+def test_graph_add() -> None:
+    loc_k = Location("K", "Kho K", 0.0, 0.0)
+    loc_a = Location("A", "Điểm A", 2.0, 4.0)
+    loc_b = Location("B", "Điểm B", 5.0, 3.0)
+
+    first = Graph()
+    first.add_location(loc_k)
+    first.add_location(loc_a)
+    first.add_edge("K", "A", 2.0)
+
+    second = Graph()
+    second.add_location(loc_a)
+    second.add_location(loc_b)
+    second.add_edge("A", "B", 3.0)
+
+    merged = first + second
+
+    assert len(merged) == 3
+    assert merged.shortest_distance("K", "B") == 5.0
+    assert len(first) == 2 and "B" not in first
+    assert len(second) == 2 and "K" not in second
+
+    with pytest.raises(TypeError):
+        _ = first + 1
+
+
+def test_location_total_ordering() -> None:
+    loc_a = Location("A", "Điểm A", 2.0, 4.0)
+    loc_b = Location("B", "Điểm B", 5.0, 3.0)
+    assert loc_a < loc_b
+    assert loc_a <= loc_b
+    assert loc_a <= Location("A", "Điểm A", 2.0, 0.0)
+    assert loc_b > loc_a
+    assert loc_b >= loc_a
+    assert loc_a.__lt__("A") is NotImplemented
