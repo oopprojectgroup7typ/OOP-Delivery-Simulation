@@ -1,7 +1,5 @@
 """Quản lý một bản đồ và các kho."""
 
-from __future__ import annotations
-
 from delivery_sim.common.exceptions import (
     DuplicateIdError,
     MapDataError,

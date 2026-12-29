@@ -32,3 +32,4 @@ class MapDataError(MapError):
 # Nhánh lỗi mô phỏng (P)
 class SimulationError(DeliverySimError):
     """Ngoại lệ cho các lỗi phát sinh trong quá trình mô phỏng."""
+
