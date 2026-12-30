@@ -2,8 +2,10 @@
 
 from collections.abc import Mapping
 from math import isfinite
+from pathlib import Path
 
 from ..common.exceptions import OrderError
+from ..common.storage import JSONStorage
 from ..map.graph import Graph
 from ..map.location import Location
 
@@ -106,6 +108,32 @@ class Order:
             pickup = cls._lookup_location(locations, pickup_id.strip())
 
         return cls(order_id, weight, delivery, (earliest, latest), pickup)
+
+    @classmethod
+    def load_from_file(
+        cls,
+        path: str | Path,
+        locations: Graph | Mapping[str, Location],
+    ) -> list["Order"]:
+        """Đọc danh sách đơn hàng từ file JSON bằng JSONStorage."""
+        with JSONStorage(path) as storage:
+            raw = storage.read()
+
+        if not isinstance(raw, list):
+            raise OrderError("Dữ liệu đơn hàng trong JSON phải là danh sách")
+
+        orders: list[Order] = []
+        seen_ids: set[str] = set()
+        for item in raw:
+            if not isinstance(item, dict):
+                raise OrderError("Mỗi phần tử đơn hàng phải là object")
+            order = cls.from_dict(item, locations)
+            if order.order_id in seen_ids:
+                raise OrderError(f"Trùng ID đơn hàng: {order.order_id}")
+            seen_ids.add(order.order_id)
+            orders.append(order)
+
+        return orders
 
     @property
     def order_id(self) -> str:
