@@ -38,6 +38,8 @@ class Location:
         return hash(self.id)
 
     def __lt__(self, other: 'Location') -> bool:
+        if not isinstance(other, Location):
+            return NotImplemented
         return self.id < other.id
 
     def __str__(self) -> str:
