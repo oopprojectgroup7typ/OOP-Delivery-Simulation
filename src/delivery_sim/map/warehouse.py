@@ -1,7 +1,5 @@
 """Kho hàng."""
 
-from __future__ import annotations
-
 import math
 from collections.abc import Mapping
 from typing import Any
@@ -64,7 +62,7 @@ class Warehouse:
     @classmethod
     def from_dict(
         cls, data: dict[str, Any], locations: Mapping[str, Location]
-    ) -> Warehouse:
+    ) -> 'Warehouse':
         try:
             location_id = data["location_id"]
             warehouse_id = data["warehouse_id"]

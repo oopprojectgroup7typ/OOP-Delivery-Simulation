@@ -6,9 +6,10 @@ build-backend = "setuptools.build_meta"
 name = "delivery-sim"
 version = "0.1.0"
 requires-python = ">=3.12"
+dependencies = ["matplotlib"]
 
 [project.optional-dependencies]
-dev = ["pytest", "mypy", "ruff"]
+dev = ["pytest", "mypy", "ruff", "pytest-cov"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -27,3 +28,4 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
+

@@ -39,3 +39,4 @@ class DispatchError(DeliverySimError):
 
 class SimulationError(DeliverySimError):
     """Ngoại lệ cho các lỗi phát sinh trong quá trình mô phỏng."""
+
