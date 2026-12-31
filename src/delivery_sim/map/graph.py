@@ -35,7 +35,7 @@ class Graph:
         edge_count = sum(len(neighbors) for neighbors in self._adjacency.values()) // 2
         return f"Graph({len(self._locations)} locations, {edge_count} edges)"
 
-    def __add__(self, other: object) -> Graph:
+    def __add__(self, other: object) -> 'Graph':
         """Gộp hai đồ thị thành một đồ thị mới mà không làm thay đổi đồ thị gốc."""
         if not isinstance(other, Graph):
             return NotImplemented
