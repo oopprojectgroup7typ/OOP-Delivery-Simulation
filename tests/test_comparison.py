@@ -41,11 +41,21 @@ def test_comparison_on_sample_data(tmp_path: Path) -> None:
     assert all(vehicle.is_available() for vehicle in vehicles)
 
     for res in results:
-        assert res.assigned_orders == 8
+        assert res.assigned_orders == 12
         assert res.unassigned_orders == 0
         assert res.total_distance_km > 0
         assert res.total_cost_vnd > 0
         assert res.execution_time_ms >= 0
+
+    by_name = {res.name: res for res in results}
+    assert (
+        by_name["NearestNeighbor + 2-opt"].total_distance_km
+        < by_name["NearestNeighbor"].total_distance_km
+    )
+    assert (
+        by_name["CheapestInsertion"].total_distance_km
+        < by_name["NearestNeighbor"].total_distance_km
+    )
 
     distances = comparison.compare_distance(results)
     costs = comparison.compare_cost(results)

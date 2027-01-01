@@ -120,7 +120,7 @@ def test_load_from_file_sample_data() -> None:
     graph = MapLoader().load("data/map.json").get_graph()
     orders = Order.load_from_file("data/orders.json", graph)
 
-    assert len(orders) == 8
+    assert len(orders) == 12
     by_id = {order.order_id: order for order in orders}
     assert by_id["O07"].pickup_location is not None
     assert by_id["O07"].pickup_location.id == "P05"
