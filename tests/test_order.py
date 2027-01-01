@@ -1,11 +1,14 @@
 """Kiểm tra khởi tạo và cập nhật trạng thái đơn hàng."""
 
+from pathlib import Path
+
 import pytest
 
-from delivery_sim.common.exceptions import OrderError
+from delivery_sim.common.exceptions import MapDataError, OrderError
 from delivery_sim.logistics.order import Order
 from delivery_sim.map.graph import Graph
 from delivery_sim.map.location import Location
+from delivery_sim.map.map_loader import MapLoader
 
 LOC_A = Location("A", "Điểm A", 1.0, 2.0)
 LOC_B = Location("B", "Điểm B", 4.0, 7.0)
@@ -111,3 +114,41 @@ def test_invalid_time_window() -> None:
     }
     with pytest.raises(OrderError):
         Order.from_dict(data, locations)
+
+
+def test_load_from_file_sample_data() -> None:
+    graph = MapLoader().load("data/map.json").get_graph()
+    orders = Order.load_from_file("data/orders.json", graph)
+
+    assert len(orders) == 8
+    by_id = {order.order_id: order for order in orders}
+    assert by_id["O07"].pickup_location is not None
+    assert by_id["O07"].pickup_location.id == "P05"
+    assert by_id["O08"].pickup_location is not None
+    assert by_id["O08"].pickup_location.id == "P12"
+
+
+def test_load_from_file_errors(tmp_path: Path) -> None:
+    locations: dict[str, Location] = {"A": LOC_A, "B": LOC_B}
+
+    with pytest.raises(MapDataError):
+        Order.load_from_file(tmp_path / "missing.json", locations)
+
+    not_list = tmp_path / "not_list.json"
+    not_list.write_text('{"order_id": "O1"}', encoding="utf-8")
+    with pytest.raises(OrderError):
+        Order.load_from_file(not_list, locations)
+
+    bad_item = tmp_path / "bad_item.json"
+    bad_item.write_text('["invalid"]', encoding="utf-8")
+    with pytest.raises(OrderError):
+        Order.load_from_file(bad_item, locations)
+
+    dup = tmp_path / "dup.json"
+    dup.write_text(
+        '[{"order_id": "O1", "weight": 1, "delivery_id": "A", "time_window": [0, 10]}, '
+        '{"order_id": "O1", "weight": 2, "delivery_id": "B", "time_window": [0, 10]}]',
+        encoding="utf-8",
+    )
+    with pytest.raises(OrderError):
+        Order.load_from_file(dup, locations)
