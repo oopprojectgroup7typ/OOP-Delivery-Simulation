@@ -17,20 +17,41 @@ class MapVisualizer:
         self._figure, self._axes = plt.subplots(figsize=(12, 8))
 
 
-    def draw_routes(self, assignments: list['Assignment']) -> None:
-        """Vẽ tuyến của từng xe, gọi sau draw_map()."""
+    def draw_routes(self, assignments: list[Assignment]) -> None:
+        """Vẽ tuyến của từng xe, gọi sau draw_map()"""
         for assignment in assignments:
             route = assignment.route
             stops = [route.start.id, route.depot.id]  # xe -> kho
             stops += [stop.location.id for stop in route]  # lấy, giao
-            self.draw_route(
+            self._draw_one_path(
                 stops,
                 label=assignment.vehicle.vehicle_id,
-                straight=isinstance(assignment.vehicle, 'Drone'),
+                straight=isinstance(assignment.vehicle, Drone),
             )
         self._axes.legend()
 
 
+    def _draw_one_path(
+          self, stops: list[str], label: str, straight: bool = False
+    ) -> None:
+        """Vẽ một đường qua các điểm; straight=True dành cho drone."""
+        graph = self._manager.get_graph()
+        path = stops
+        if not straight and stops:
+            path = [stops[0]]
+            for start, end in zip(stops, stops[1:]):
+                #Bỏ điểm đầu của đoạn để không bị lặp
+                path += graph.shortest_path(start, end)[1:]
+
+        points = [graph.get_location(loc_id) for loc_id in path]
+        self._axes.plot(
+            [p.x for p in points],
+            [p.y for p in points],
+            linestyle="--" if straight else "-",
+            linewidth=2,
+            label=label,
+        )
+        self._axes.legend()
 
     def draw_map(self) -> None:
         #Xóa nội dung đang hiển thị để cbi vẽ bản đồ mới
@@ -42,7 +63,7 @@ class MapVisualizer:
         for location in graph:
             loc_id = location.id
 
-            # Lấy các địa điểm hàng xóm
+            #Lấy các địa điểm hàng xóm
             neighbors = graph.get_neighbors(loc_id)
             for n_id in neighbors:
                 edge = (loc_id, n_id)
@@ -66,7 +87,7 @@ class MapVisualizer:
 
                 self._axes.plot([x1, x2], [y1, y2], color="lightgray")
 
-        # TODO 3: vẽ điểm thường bằng scatter, ghi ID bằng annotate
+    
         xs = []
         ys = []
 
@@ -74,26 +95,26 @@ class MapVisualizer:
             xs.append(location.x)
             ys.append(location.y)
 
-        # Vẽ tất cả các điểm sau khi đã thu thập tọa độ
+        #Vẽ tất cả các điểm sau khi đã thu thập tọa độ
         self._axes.scatter(xs, ys, color="steelblue", label="Địa điểm")
 
-        # Ghi ID cho từng địa điểm
+        #Ghi ID cho từng địa điểm
         for loc in graph:
             self._axes.annotate(
-                location.id,
-                (location.x, location.y),
+                loc.id,
+                (loc.x, loc.y),
                 xytext=(5, 5),
                 textcoords="offset points",
             )
 
        
         warehouses = self._manager.get_warehouses()  # Lấy danh sách kho
-        # Tọa độ x,y của kho mở
+        #Tọa độ x,y của kho mở
 
         open_xs = []
         open_ys = []
 
-        # Tọa độ x,y của kho đóng
+        #Tọa độ x,y của kho đóng
 
         closed_xs = []
         closed_ys = []
@@ -108,7 +129,7 @@ class MapVisualizer:
                 closed_xs.append(location.x)
                 closed_ys.append(location.y)
 
-        # Vẽ kho mở
+        #Vẽ kho mở
         if len(open_xs) > 0:
             self._axes.scatter(
                 open_xs,
@@ -120,7 +141,7 @@ class MapVisualizer:
                 zorder=3,
             )
 
-        # Vẽ kho đóng
+        #Vẽ kho đóng
         if len(closed_xs) > 0:
             self._axes.scatter(
                 closed_xs,
