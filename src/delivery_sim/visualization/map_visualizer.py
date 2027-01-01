@@ -5,20 +5,37 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 
 from delivery_sim.map.map_manager import MapManager
-
+from delivery_sim.logistics.dispatcher import Assignment
+from delivery_sim.logistics.vehicle import Drone
 
 class MapVisualizer:
     """Vẽ đồ thị, kho và lộ trình."""
 
     def __init__(self, manager: MapManager) -> None:
-        self._manager = manager #Toàn bộ khung hình 
-        #Vùng tọa độ thực hiện việc vẽ các điểm, đường và nhãn.
-        self._figure, self._axes = plt.subplots(figsize=(12, 8)) 
+        self._manager = manager  # Toàn bộ khung hình
+        # Vùng tọa độ thực hiện việc vẽ các điểm, đường và nhãn.
+        self._figure, self._axes = plt.subplots(figsize=(12, 8))
+
+
+    def draw_routes(self, assignments: list['Assignment']) -> None:
+        """Vẽ tuyến của từng xe, gọi sau draw_map()."""
+        for assignment in assignments:
+            route = assignment.route
+            stops = [route.start.id, route.depot.id]  # xe -> kho
+            stops += [stop.location.id for stop in route]  # lấy, giao
+            self.draw_route(
+                stops,
+                label=assignment.vehicle.vehicle_id,
+                straight=isinstance(assignment.vehicle, 'Drone'),
+            )
+        self._axes.legend()
+
+
 
     def draw_map(self) -> None:
-        # TODO 1: self._axes.clear()
+        #Xóa nội dung đang hiển thị để cbi vẽ bản đồ mới
         self._axes.clear()
-        # TODO 2: vẽ cạnh: duyệt graph, get_neighbors, mỗi cạnh một lần
+        
         graph = self._manager.get_graph()
 
         visited_edges: set[tuple[str, str]] = set()
@@ -28,7 +45,6 @@ class MapVisualizer:
             # Lấy các địa điểm hàng xóm
             neighbors = graph.get_neighbors(loc_id)
             for n_id in neighbors:
-       
                 edge = (loc_id, n_id)
                 reverse_edge = (n_id, loc_id)
 
@@ -37,8 +53,6 @@ class MapVisualizer:
                     continue
 
                 visited_edges.add(edge)
-
-
 
                 # Lấy tọa độ của hai điểm
                 loc1 = graph.get_location(loc_id)
@@ -50,57 +64,95 @@ class MapVisualizer:
                 x2 = loc2.x
                 y2 = loc2.y
 
+                self._axes.plot([x1, x2], [y1, y2], color="lightgray")
 
-                self._axes.plot(
-                    [x1, x2],
-                    [y1, y2],
-                    color="lightgray"
-                )
-                    
-
-
- 
         # TODO 3: vẽ điểm thường bằng scatter, ghi ID bằng annotate
-                x_coords = []
-                y_coords = []
+        xs = []
+        ys = []
 
-                for location in graph:
-                    x_coords.append(location.x)
-                    y_coords.append(location.y)
+        for location in graph:
+            xs.append(location.x)
+            ys.append(location.y)
 
+        # Vẽ tất cả các điểm sau khi đã thu thập tọa độ
+        self._axes.scatter(xs, ys, color="steelblue", label="Địa điểm")
 
-                
-                # Ghi ID cho từng địa điểm
-                self._axes.annotate(
+        # Ghi ID cho từng địa điểm
+        for loc in graph:
+            self._axes.annotate(
                 location.id,
                 (location.x, location.y),
                 xytext=(5, 5),
-                textcoords="offset points"
-                    )
+                textcoords="offset points",
+            )
+
+       
+        warehouses = self._manager.get_warehouses()  # Lấy danh sách kho
+        # Tọa độ x,y của kho mở
+
+        open_xs = []
+        open_ys = []
+
+        # Tọa độ x,y của kho đóng
+
+        closed_xs = []
+        closed_ys = []
+        # Duyệt từng kho
+        for warehouse in warehouses:
+            location = warehouse.get_location()
+
+            if warehouse.is_available():
+                open_xs.append(location.x)
+                open_ys.append(location.y)
+            else:
+                closed_xs.append(location.x)
+                closed_ys.append(location.y)
+
+        # Vẽ kho mở
+        if len(open_xs) > 0:
+            self._axes.scatter(
+                open_xs,
+                open_ys,
+                marker="s",
+                color="green",
+                s=120,
+                label="Kho mở",
+                zorder=3,
+            )
+
+        # Vẽ kho đóng
+        if len(closed_xs) > 0:
+            self._axes.scatter(
+                closed_xs,
+                closed_ys,
+                marker="x",
+                color="red",
+                s=120,
+                label="Kho đóng",
+                zorder=3,
+            )
+
+        # marker="s": hình vuông.
+        # s=120: kích thước điểm.
+        # zorder=3: độ ưu tiên hiển thị; kho được vẽ nổi lên trên
+        # các đối tượng có zorder thấp hơn
 
 
-        # Vẽ tất cả các điểm sau khi đã thu thập tọa độ
-        self._axes.scatter(
-                x_coords,
-                y_coords,
-                label="Địa điểm"
-                    )
-
-        # TODO 4: vẽ kho mở (marker="s") và kho đóng (marker="x")
-
-
-        
-        # TODO 5: set_title, set_xlabel("km"), set_aspect("equal"), legend
-        raise NotImplementedError
+        #Hoàn thiện giao diện
+        self._axes.set_title("Bản đồ giao hàng")
+        self._axes.set_xlabel("X (km)")
+        self._axes.set_ylabel("Y (km)")
+        self._axes.set_aspect("equal")
+        self._axes.legend()
 
     def save(self, path: str | Path) -> None:
-        # TODO: self._figure.savefig(path, dpi=150, bbox_inches="tight")
-        raise NotImplementedError
+        """Lưu bản đồ thành ảnh"""
+  
+        self._figure.savefig(path, dpi=150, bbox_inches="tight")
 
     def show(self) -> None:
-        # TODO: plt.show()
-        raise NotImplementedError
+        plt.show()
+        return None
 
     def __repr__(self) -> str:
-        # TODO
-        raise NotImplementedError
+        return f"MapVisualizer(manager={self._manager!r})"
