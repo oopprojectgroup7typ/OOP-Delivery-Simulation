@@ -9,6 +9,7 @@ from delivery_sim.common.exceptions import SimulationError
 from delivery_sim.simulation.report import Report
 from delivery_sim.simulation.statistics import SimulationStatistics
 
+
 @pytest.fixture
 def summary() -> dict[str, Any]:
     return {
